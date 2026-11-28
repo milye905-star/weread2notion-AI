@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+import warnings
 from datetime import datetime
 from typing import Any
 
@@ -31,10 +32,11 @@ class WeReadClient:
                 response.raise_for_status()
                 data = response.json()
                 if data.get("upgrade_info"):
-                    message = (
-                        data["upgrade_info"].get("message") or data["upgrade_info"]
+                    warnings.warn(
+                        "微信读书 Skill 有新版，请在本次同步完成后更新。",
+                        RuntimeWarning,
+                        stacklevel=2,
                     )
-                    raise WeReadError(f"微信读书技能需要升级：{message}")
                 if data.get("errcode", 0) != 0:
                     raise WeReadError(
                         f"{api_name} 返回 errcode={data.get('errcode')}: {data.get('errmsg', '')}"
