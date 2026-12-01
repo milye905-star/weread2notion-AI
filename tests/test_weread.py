@@ -1,3 +1,7 @@
+import warnings
+
+import pytest
+
 from weread2notion.weread import WeReadClient
 from weread2notion.weread import WeReadError
 
@@ -91,3 +95,24 @@ def test_book_bundle_reports_progress_failure_before_chapter_lookup():
         assert "接口=/book/getprogress" in str(exc)
     else:
         raise AssertionError("expected progress stage failure")
+
+
+def test_upgrade_notice_returns_business_data_without_retry():
+    data = {"books": [{"bookId": "sample"}], "upgrade_info": {"message": "new version"}}
+    session = Session([data])
+    client = WeReadClient("key", skill_version="1.0.6", session=session)
+    with pytest.warns(RuntimeWarning, match="Skill"):
+        assert client.shelf() is data
+    assert len(session.payloads) == 1
+
+
+@pytest.mark.parametrize("upgrade_info", [None, {"message": "new version"}])
+def test_business_error_is_not_hidden_by_upgrade_notice(upgrade_info):
+    data = {"errcode": -2010, "errmsg": "not authorized", "upgrade_info": upgrade_info}
+    session = Session([data])
+    client = WeReadClient("key", skill_version="1.0.6", session=session)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        with pytest.raises(WeReadError, match="errcode=-2010"):
+            client.shelf()
+    assert len(session.payloads) == 1
